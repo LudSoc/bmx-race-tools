@@ -1421,6 +1421,14 @@ const WC_INDEX_SOURCES = [
   'https://github.com/LudSoc/bmx-race-stats/releases/latest/download/uci-worldcup-index.json',
   'https://raw.githubusercontent.com/LudSoc/bmx-race-stats/main/uci-worldcup-index.json',
 ];
+// Index Lona Racing (courses de clubs, lona-racing.fr) : mêmes sources, optionnel.
+// Dernier recours : fichier local (développement ; 404 ignoré en production).
+const LONA_INDEX_SOURCES = [
+  'https://pub-7af06f138c97425f8062b881846803cb.r2.dev/lona-index.json',
+  'https://github.com/LudSoc/bmx-race-stats/releases/latest/download/lona-index.json',
+  'https://raw.githubusercontent.com/LudSoc/bmx-race-stats/main/lona-index.json',
+  '../stats/lona-index.json',
+];
 // Index UCI (Mondiaux BMX Racing) : mêmes sources, optionnel.
 const UCI_INDEX_SOURCES = [
   'https://pub-7af06f138c97425f8062b881846803cb.r2.dev/uci-index.json',
@@ -1515,6 +1523,7 @@ let pilotsIndex = null; // l'index FR expansé
 let uecIndex = null;    // l'index UEC expansé (optionnel — l'app fonctionne sans)
 let uciIndex = null;    // l'index UCI Mondiaux expansé (idem)
 let wcIndex = null;     // l'index Coupe du monde UCI expansé (idem)
+let lonaIndex = null;   // l'index Lona Racing expansé (idem)
 let pilotA = null;      // { firstName, lastName, groupName, normKey }
 let pilotB = null;      // idem
 
@@ -1525,6 +1534,7 @@ function allEvents() {
   if (uecIndex) out.push(...(uecIndex.events || []));
   if (uciIndex) out.push(...(uciIndex.events || []));
   if (wcIndex) out.push(...(wcIndex.events || []));
+  if (lonaIndex) out.push(...(lonaIndex.events || []));
   return out;
 }
 
@@ -1560,10 +1570,12 @@ const INDEX_META_URL = '../stats/pilots-index.meta.json';
 // Index UEC : même cache (clé dédiée), piloté par son propre meta.json.
 const UEC_INDEX_CACHE_KEY = 'https://bmx-race.local/cache/uec-index.json';
 const WC_INDEX_CACHE_KEY = 'https://bmx-race.local/cache/uci-worldcup-index.json';
+const LONA_INDEX_CACHE_KEY = 'https://bmx-race.local/cache/lona-index.json';
 const UCI_INDEX_CACHE_KEY = 'https://bmx-race.local/cache/uci-index.json';
 const UEC_INDEX_META_URL = '../stats/uec-index.meta.json';
 const WC_INDEX_META_URL = '../stats/uci-worldcup-index.meta.json';
 const UCI_INDEX_META_URL = '../stats/uci-index.meta.json';
+const LONA_INDEX_META_URL = '../stats/lona-index.meta.json';
 
 const indexStatus = (text, isError) => setTextStatus(statusEl, text, isError);
 function pilotsCfg() {
@@ -1590,6 +1602,14 @@ function uciCfg() {
     onStatus: indexStatus, onProgress: setProgress,
   };
 }
+function lonaCfg() {
+  return {
+    metaUrl: LONA_INDEX_META_URL, cacheKey: LONA_INDEX_CACHE_KEY, sources: LONA_INDEX_SOURCES,
+      tag: '[h2h:lona]', label: 'Index Lona Racing', estimatedSize: 1_000_000,
+      expandOpts: { details: 'chrono', series: false },
+    onStatus: indexStatus, onProgress: setProgress,
+  };
+}
 function wcCfg() {
   return {
     metaUrl: WC_INDEX_META_URL, cacheKey: WC_INDEX_CACHE_KEY, sources: WC_INDEX_SOURCES,
@@ -1606,6 +1626,7 @@ function showDataDates() {
     { tag: 'UEC', iso: uecIndex && uecIndex.generated },
     { tag: 'UCI', iso: uciIndex && uciIndex.generated },
     { tag: 'WC', iso: wcIndex && wcIndex.generated },
+    { tag: 'LONA', iso: lonaIndex && lonaIndex.generated },
   ]);
 }
 
@@ -1626,6 +1647,8 @@ async function loadIndex() {
     loadUciInBackground();
     // Coupe du monde UCI : idem.
     loadWcInBackground();
+    // Lona Racing : idem.
+    loadLonaInBackground();
   } catch (e) {
     setProgress(0, 0);
     statusEl.className = 'status error';
@@ -1657,6 +1680,16 @@ async function loadUciInBackground() {
   } catch (e) {
     console.warn('[h2h] uci-index.json indisponible :', e && e.message);
     uciIndex = null;
+    return;
+  }
+  showDataDates();
+}
+async function loadLonaInBackground() {
+  try {
+    lonaIndex = await loadIndexCached({ ...lonaCfg(), quiet: true });
+  } catch (e) {
+    console.warn('[h2h] lona-index.json indisponible :', e && e.message);
+    lonaIndex = null;
     return;
   }
   showDataDates();
@@ -2159,7 +2192,8 @@ function renderH2HStatsCards(stats) {
 
 function eventNameCell(c) {
   // Coupe du monde UCI : pas de page Sqorz → lien vers la manche sur uci.org (ou rien).
-  if (c.account?.accountCode === 'uciworldcup') {
+  // Lona Racing : idem (page Engagés sur lona-racing.fr).
+  if (c.account?.accountCode === 'uciworldcup' || c.account?.accountCode === 'lona') {
     return c.event?.url
       ? `<a class="bmx-link" href="${escape(c.event.url)}" target="_blank" rel="noopener">${escape(c.event.eventName || c.event.eventId)}</a>`
       : escape(c.event.eventName || c.event.eventId);
