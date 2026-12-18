@@ -395,7 +395,9 @@ BMX-Race Dashboard
       else if (name.includes(q)) s = 50;
       if (s > 0) strong.push({ p, s });
     }
-    const pool = strong.length >= 5 ? strong : strong.concat(fuzzyPilotPass(q, idx));
+    // La passe fuzzy revoit aussi les matchs forts : on les écarte pour éviter les doublons.
+    const seen = new Set(strong.map(x => x.p));
+    const pool = strong.length >= 5 ? strong : strong.concat(fuzzyPilotPass(q, idx).filter(x => !seen.has(x.p)));
     for (const { p, s } of pool) {
       out.push({ kind: 'pilot', key: p.n, name: p.n, club: p.c || '', score: s + Math.min(9, (p.e || 0) / 20) });
     }
@@ -650,6 +652,7 @@ BMX-Race Dashboard
     { label: 'JSTiming · Europe UEC', file: 'uec-index.meta.json' },
     { label: 'Sqorz · Mondiaux',    file: 'uci-index.meta.json' },
     { label: 'UCI · Coupe du monde', file: 'uci-worldcup-index.meta.json' },
+    { label: 'Lona Racing · Régional', file: 'lona-index.meta.json' },
   ];
   const metaDays = iso => Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 86400000));
   const metaAge = d => d === 0 ? 'auj.' : d === 1 ? 'hier' : `il y a ${d} j`;
@@ -748,6 +751,7 @@ BMX-Race Dashboard
             <div class="src"><span class="l"><span class="dot"></span><b>JSTiming · Europe UEC</b></span><span class="age">…</span></div>
             <div class="src"><span class="l"><span class="dot"></span><b>Sqorz · Mondiaux</b></span><span class="age">…</span></div>
             <div class="src"><span class="l"><span class="dot"></span><b>UCI · Coupe du monde</b></span><span class="age">…</span></div>
+            <div class="src"><span class="l"><span class="dot"></span><b>Lona Racing · Régional</b></span><span class="age">…</span></div>
           </div>
           <div class="side-sep"></div>
           <div class="stats">
