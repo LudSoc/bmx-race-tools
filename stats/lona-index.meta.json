@@ -1,0 +1,13 @@
+{
+  "generated": "2026-12-18",
+  "index": {
+    "sha256": "aefc84152da564e9a6dc034f2dcae1145ee3d032d4f1d5b6485ff131e66bd693",
+    "sizeBytes": 479650
+  },
+  "totals": {
+    "events": 18,
+    "classes": 250,
+    "pilots": 5304,
+    "bands": 10
+  }
+}
