@@ -48,10 +48,17 @@ jobs:
             echo "::error::Échec du téléchargement (ou JSON invalide) après 3 tentatives : $url"
             return 1
           }
-          FILES="pilots-index uci-index uec-index uci-worldcup-index lona-index field-strength-fr field-strength-uec"
+          FILES="pilots-index uci-index uec-index uci-worldcup-index field-strength-fr field-strength-uec"
           for b in $FILES; do
             fetch_json "$RAW/${b}.meta.json" "stats/${b}.meta.json"
           done
+          # Lona Racing : source optionnelle (étape isolée côté cron). Tant que sa meta
+          # n'est pas publiée, ou si l'étape Lona a échoué, on n'échoue pas la sync.
+          fetch_json "$RAW/lona-index.meta.json" "stats/lona-index.meta.json" \
+            || echo "::warning::lona-index.meta.json indisponible — meta Lona inchangée"
+          # Correspondance classes Lona ↔ grille FFC (sexe, format, tranche) : lu par category/.
+          fetch_json "$RAW/categories-2026.json" "stats/categories-2026.json" \
+            || echo "::warning::categories-2026.json indisponible — inchangé"
           # Classement perf (indice hebdo) → outil ranking/ : même dépôt source,
           # même cadence (lundi). Fichier ~770 Ko, notable via git.
           fetch_json "$RAW/perf-rankings.json" "ranking/perf-rankings.json"
@@ -70,6 +77,7 @@ jobs:
       - name: Vérifier les changements
         run: |
           git add stats/*.meta.json ranking/perf-rankings.json stats/hub-search.json stats/pilots-lrp-2026.json
+          if [ -f stats/categories-2026.json ]; then git add stats/categories-2026.json; fi
           if git diff --cached --quiet; then
             echo "Aucun changement de meta — rien à commiter."
             exit 0
