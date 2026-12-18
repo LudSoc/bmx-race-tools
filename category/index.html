@@ -559,6 +559,12 @@
     'https://github.com/LudSoc/bmx-race-stats/releases/latest/download/uci-worldcup-index.json',
     'https://raw.githubusercontent.com/LudSoc/bmx-race-stats/main/uci-worldcup-index.json',
   ];
+  // Index Lona Racing (courses régionales de clubs, lona-racing.fr) : mêmes sources, optionnel.
+  const LONA_INDEX_SOURCES = [
+    'https://pub-7af06f138c97425f8062b881846803cb.r2.dev/lona-index.json',
+    'https://github.com/LudSoc/bmx-race-stats/releases/latest/download/lona-index.json',
+    'https://raw.githubusercontent.com/LudSoc/bmx-race-stats/main/lona-index.json',
+  ];
 
   // Une « catégorie » = une tranche nationale de référence
   // (`nat:<trancheKey>`, ex. `nat:gU11` = « U11 Garçon »).
@@ -614,6 +620,7 @@
   let uecIndex = null;   // index UEC expansé (optionnel — l'app fonctionne sans)
   let uciIndex = null;   // index UCI Mondiaux (optionnel) — n'apparaît pas dans les stats niveau (pas de série)
   let wcIndex = null;    // index Coupe du monde UCI (optionnel)
+  let lonaIndex = null;  // index Lona Racing (optionnel)
   let perfFrField = null;  // { classes, medFs } — forces de plateau FR (indice v2, optionnel)
   let perfUecField = null; // idem UEC — silent fallback v1 si absents
   // Clé de classe = même convention que findClassCompetitors et le build (build-field.js).
@@ -641,6 +648,9 @@
   // Index Coupe du monde UCI : même cache, piloté par son propre meta.json.
   const WC_INDEX_CACHE_KEY = 'https://bmx-race.local/cache/uci-worldcup-index.json';
   const WC_INDEX_META_URL = '../stats/uci-worldcup-index.meta.json';
+  // Index Lona Racing : même cache, piloté par son propre meta.json.
+  const LONA_INDEX_CACHE_KEY = 'https://bmx-race.local/cache/lona-index.json';
+  const LONA_INDEX_META_URL = '../stats/lona-index.meta.json';
 
   // Tous les événements FR + UEC + UCI (Mondiaux) + Coupe du monde.
   function allIndexedEvents() {
@@ -649,6 +659,7 @@
     if (uecIndex) out.push(...(uecIndex.events || []));
     if (uciIndex) out.push(...(uciIndex.events || []));
     if (wcIndex) out.push(...(wcIndex.events || []));
+    if (lonaIndex) out.push(...(lonaIndex.events || []));
     return out;
   }
 
@@ -699,7 +710,13 @@
     return _poolCountries;
   }
   function frenchPool() {
-    if (!_frenchPool) _frenchPool = frenchPoolSet(pilotsIndex, poolCountries());
+    if (!_frenchPool) {
+      // Lona = courses de clubs français : ses engagés votent comme les pilotes FR Sqorz.
+      const frIndex = pilotsIndex && lonaIndex
+        ? { events: (pilotsIndex.events || []).concat(lonaIndex.events || []) }
+        : pilotsIndex;
+      _frenchPool = frenchPoolSet(frIndex, poolCountries());
+    }
     return _frenchPool;
   }
   function invalidatePoolCache() {
@@ -719,7 +736,17 @@
   let codeFormat = null; // Map(code → format), null tant que non chargé
   let natCats = null; // Map(trancheKey → { label, sex, format })
   let refCats = null; // référentiel brut (namespaces FR/UEC/UCI/WC pour le gate élite)
+  // Classes Lona (categories-2026.json, optionnel) : code `LONA:…` → { sex, format, tk }.
+  // `tk` = tranche FFC unique de la classe (ffcTranche) : sert d'âge de repli quand
+  // l'engagement n'a pas d'année de naissance (classe couvrant plusieurs années).
+  let lonaCls = new Map();
+  function lonaTkOf(code) {
+    const l = lonaCls.get(code);
+    return (l && l.tk) || null;
+  }
   function codeSexOf(code) {
+    const l = lonaCls.get(code);
+    if (l && (l.sex === 'M' || l.sex === 'F')) return l.sex;
     return codeSex ? (codeSex.get(code) || null) : null;
   }
   function dominantSex(matches, sexOf) {
@@ -738,6 +765,8 @@
   // Testable.
   function fmtOfCode(code) {
     if (!code) return '20p';
+    const l = lonaCls.get(code);
+    if (l && l.format) return l.format;
     if (codeFormat) {
       const f = codeFormat.get(code);
       if (f) return f;
@@ -861,6 +890,13 @@
       onStatus: setStatus, onProgress: setProgress,
     };
   }
+  function lonaCfg() {
+    return {
+      metaUrl: LONA_INDEX_META_URL, cacheKey: LONA_INDEX_CACHE_KEY, sources: LONA_INDEX_SOURCES,
+      tag: '[category:lona]', label: 'Index Lona Racing', estimatedSize: 1_000_000,
+      onStatus: setStatus, onProgress: setProgress,
+    };
+  }
   function wcCfg() {
     return {
       metaUrl: WC_INDEX_META_URL, cacheKey: WC_INDEX_CACHE_KEY, sources: WC_INDEX_SOURCES,
@@ -876,6 +912,7 @@
       { tag: 'UEC', iso: uecIndex && uecIndex.generated },
       { tag: 'UCI', iso: uciIndex && uciIndex.generated },
       { tag: 'WC', iso: wcIndex && wcIndex.generated },
+      { tag: 'LONA', iso: lonaIndex && lonaIndex.generated },
     ]);
   }
 
@@ -898,6 +935,7 @@
       loadUecInBackground();
       loadUciInBackground();
       loadWcInBackground();
+      loadLonaInBackground();
     } catch(e) {
       setProgress(0, 0);
       statusEl.classList.remove('loading');
@@ -971,6 +1009,35 @@
     } catch (e) {
       console.warn('[category] uci-index.json indisponible :', e && e.message);
       uciIndex = null;
+    }
+    showDataDates();
+    invalidatePoolCache();
+    refreshCatListAfterIndex();
+  }
+
+  // Classes Lona (sexe, format, tranche FFC) : petit fichier même origine, optionnel.
+  async function loadLonaClasses() {
+    try {
+      const r = await fetch('../stats/categories-2026.json', { cache: 'no-cache' });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const m = await r.json();
+      const map = new Map();
+      for (const c of Object.values((m.lona && m.lona.classes) || {})) {
+        if (c.code) map.set(c.code, { sex: c.sex, format: c.format, tk: c.ffcTranche || null });
+      }
+      lonaCls = map;
+    } catch (e) {
+      lonaCls = new Map();
+      console.warn('[category] categories-2026.json indisponible (Lona sans sexe → ignoré) :', e && e.message);
+    }
+  }
+  async function loadLonaInBackground() {
+    try {
+      await loadLonaClasses();
+      lonaIndex = await loadIndexCached({ ...lonaCfg(), quiet: true });
+    } catch (e) {
+      console.warn('[category] lona-index.json indisponible :', e && e.message);
+      lonaIndex = null;
     }
     showDataDates();
     invalidatePoolCache();
@@ -1114,12 +1181,14 @@
         const el = eliteTrancheOf(account.accountCode, cls.perpetualClassCode);
         for (const c of (cls.competitors || [])) {
           const by = birthYearOf(c, event);
-          if (by == null) continue;
+          const ltk = by == null ? lonaTkOf(cls.perpetualClassCode) : null;
+          if (by == null && !ltk) continue;
           const key = norm((c.firstName || c.fn || '') + ' ' + (c.lastName || c.ln || ''));
           if (!key) continue;
           let p = pilots.get(key);
-          if (!p) { p = { byVotes: new Map(), m: 0, f: 0, f20: 0, fcr: 0, elite: false, events: new Set(), orgs: new Set() }; pilots.set(key, p); }
-          p.byVotes.set(by, (p.byVotes.get(by) || 0) + 1);
+          if (!p) { p = { byVotes: new Map(), ltks: new Set(), m: 0, f: 0, f20: 0, fcr: 0, elite: false, events: new Set(), orgs: new Set() }; pilots.set(key, p); }
+          if (by != null) p.byVotes.set(by, (p.byVotes.get(by) || 0) + 1);
+          else p.ltks.add(ltk);
           if (sx === 'M') p.m++;
           else if (sx === 'F') p.f++;
           if (fx === 'cruiser') p.fcr++;
@@ -1136,15 +1205,16 @@
     // Un pilote peut rentrer dans plusieurs tranches (ex. 18 ans : U19 + Elite).
     const fit = new Map(); // tk → { pilots:Set, events:Set, orgs:Set }
     for (const [key, p] of pilots) {
-      if (!p.byVotes.size) continue;
-      const by = [...p.byVotes.entries()].sort((a, b) => b[1] - a[1])[0][0];
-      const age = seasonY - by;
+      if (!p.byVotes.size && !p.ltks.size) continue;
+      // Sans année de naissance (classe Lona multi-années) : tranche de la classe.
+      const age = p.byVotes.size ? seasonY - [...p.byVotes.entries()].sort((a, b) => b[1] - a[1])[0][0] : null;
       const sex = p.m === 0 && p.f === 0 ? null : (p.f > p.m ? 'F' : (p.m > p.f ? 'M' : null));
       if (sex == null) continue; // égalité M/F ou sexe indéterminable → jamais mélangé
       for (const [tk, g] of natCats) {
         if (g.sex !== sex) continue;
         const br = bracketOf(tk);
-        if (!br || age < br[0] || age > br[1]) continue;
+        if (!br) continue;
+        if (age == null ? !p.ltks.has(tk) : (age < br[0] || age > br[1])) continue;
         if (g.format === 'cruiser' ? p.fcr === 0 : p.f20 === 0) continue;
         if (ELITE_TKS.has(tk) && !p.elite) continue;
         let a = fit.get(tk);
@@ -1511,9 +1581,13 @@
       if (!frenchKeys.has(key)) continue;
       const statsAll = computeStats(pilot.matches);
       // Âge sportif dans la saison : doit rentrer dans la tranche.
-      if (statsAll.dominantBy == null) continue;
-      const age = seasonY - statsAll.dominantBy;
-      if (age < br[0] || age > br[1]) continue;
+      if (statsAll.dominantBy == null) {
+        // Sans année de naissance (classe Lona multi-années) : tranche de la classe.
+        if (!pilot.matches.some(mt => lonaTkOf(mt.cls && mt.cls.perpetualClassCode) === tk)) continue;
+      } else {
+        const age = seasonY - statsAll.dominantBy;
+        if (age < br[0] || age > br[1]) continue;
+      }
       // Sexe strictement majoritaire — jamais mélangé.
       if (dominantSex(pilot.matches, codeSexOf) !== cat.sex) continue;
       // Circuit élite (U19/U23/Elite) : statut élite requis.

@@ -38,7 +38,7 @@ const H = new Function(
   block('function withExtraGroups(nat) {', '\n  }\n') +
   '\nlet natCats = null;\n' +
   block('function isValidCatCode(code) {', '\n  }\n') +
-  '\nlet codeFormat = null;\n' +
+  '\nlet codeFormat = null;\nlet lonaCls = new Map();\n' +
   block('function fmtOfCode(code) {', '\n  }\n') +
   '\n' +
   block('function inScope(fmt, catFormat) {', '\n  }\n') +
