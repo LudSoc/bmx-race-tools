@@ -186,17 +186,26 @@
   .control:focus{outline:none; border-color:var(--accent); box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%, transparent)}
   .control:disabled{background:var(--card-soft); color:var(--muted); cursor:not-allowed}
   select.control,input.control{width:100%}
+  /* Anti-zoom auto iOS : pas d'input sous 16px sur mobile */
+  @media (max-width:640px){
+    .control,select.control,input.control{font-size:16px}
+    .btn{min-height:44px}
+    .recent-chip{min-height:44px}
+    .btn-ghost{min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center}
+    .ac-item{min-height:44px}
+  }
   .btn{
     font:inherit; font-weight:600; padding:11px 18px; border:none; border-radius:9px;
     background:var(--accent); color:var(--accent-ink); cursor:pointer;
     transition:background .15s, transform .05s;
+    min-height:44px; display:inline-flex; align-items:center; justify-content:center;
   }
   .btn:hover:not(:disabled){background:var(--accent-hi)}
   .btn:active:not(:disabled){transform:translateY(1px)}
   .btn:disabled{background:var(--line-strong); color:var(--card); cursor:not-allowed}
   .btn.btn-danger{background:var(--bad)}
   .btn.btn-danger:hover:not(:disabled){background:color-mix(in srgb, var(--bad) 80%, black)}
-  .btn-ghost{background:transparent; color:var(--accent); padding:4px 6px; font-size:12px}
+  .btn-ghost{background:transparent; color:var(--accent); padding:4px 6px; font-size:12px; min-width:44px; min-height:44px; display:inline-flex; align-items:center; justify-content:center}
   .btn-ghost:hover:not(:disabled){background:color-mix(in srgb,var(--accent) 10%, transparent)}
   .hint{font-size:12px; color:var(--muted); margin-top:6px}
   .status{font-size:13px; color:var(--muted); margin-top:14px; min-height:18px}
@@ -1051,7 +1060,7 @@
     .topbar{ padding:32px 18px 100px }
     .topbar h1{ font-size:26px; margin-top:18px }
     main{ padding:0 14px 24px; margin-top:-70px }
-    .tab-btn{ padding:12px 14px; font-size:13px }
+    .tab-btn{ padding:12px 14px; font-size:13px; min-height:44px }
     .timeline-line-wrap{ padding-left:32px }
     .timeline-line-wrap::before{ left:10px }
     .timeline-dot{ left:-23px }
@@ -1090,6 +1099,7 @@
     background:none; border:none; cursor:pointer; color:var(--muted);
     padding:4px 6px; border-radius:6px; font-size:13px; flex-shrink:0;
     transition:color .12s, background .12s;
+    min-width:44px; min-height:44px; display:inline-flex; align-items:center; justify-content:center;
   }
   .pilot-selected-badge .psb-clear:hover { color:var(--bad); background:color-mix(in srgb,var(--bad) 10%,transparent) }
 
@@ -1326,7 +1336,7 @@
         <div>
           <label for="inputA" style="font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;display:block;margin-bottom:6px">Pilote A</label>
           <div class="autocomplete-wrap" id="wrapA">
-            <input id="inputA" class="control" style="width:100%" type="text" placeholder="Nom du pilote…" autocomplete="off">
+            <input id="inputA" class="control" style="width:100%" type="search" inputmode="search" enterkeyhint="search" placeholder="Nom du pilote…" autocomplete="off">
             <div class="autocomplete-dropdown" id="dropdownA"></div>
           </div>
           <div id="badgeA" hidden></div>
@@ -1342,7 +1352,7 @@
         <div>
           <label for="inputB" style="font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;display:block;margin-bottom:6px">Pilote B</label>
           <div class="autocomplete-wrap" id="wrapB">
-            <input id="inputB" class="control" style="width:100%" type="text" placeholder="Nom du pilote…" autocomplete="off" disabled>
+            <input id="inputB" class="control" style="width:100%" type="search" inputmode="search" enterkeyhint="search" placeholder="Nom du pilote…" autocomplete="off" disabled>
             <div class="autocomplete-dropdown" id="dropdownB"></div>
           </div>
           <div id="badgeB" hidden></div>

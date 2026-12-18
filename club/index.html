@@ -125,6 +125,13 @@ label{font-size:11px; font-weight:600; color:var(--muted); margin-bottom:6px; te
 .control:focus{outline:none; border-color:var(--accent); box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%, transparent)}
 .control:disabled{background:var(--card-soft); color:var(--muted); cursor:not-allowed}
 input.control, select.control{width:100%}
+/* Anti-zoom auto iOS : pas d'input sous 16px sur mobile */
+@media(max-width:640px){
+  .control,input.control,select.control{font-size:16px}
+  .suggestion-item{min-height:44px}
+  .yp-btn{min-height:44px}
+  .fav-btn{min-width:44px;min-height:44px}
+}
 
 /* Status */
 .status{font-size:13px; color:var(--muted); margin-top:14px; min-height:18px}
@@ -165,7 +172,7 @@ input.control, select.control{width:100%}
   border-radius:var(--radius); box-shadow:var(--shadow-xl);
 }
 .club-name{font-size:24px; font-weight:800; color:var(--ink); margin-bottom:16px; letter-spacing:-.5px}
-.fav-btn{font-size:15px; line-height:1; vertical-align:middle; cursor:pointer; background:none; border:1px solid var(--line); border-radius:99px; padding:2px 9px; color:var(--muted); margin-left:8px}
+.fav-btn{font-size:15px; line-height:1; vertical-align:middle; cursor:pointer; background:none; border:1px solid var(--line); border-radius:99px; padding:2px 9px; color:var(--muted); margin-left:8px; min-width:44px; min-height:44px; display:inline-flex; align-items:center; justify-content:center}
 .fav-btn:hover{ border-color:var(--accent); color:var(--accent); }
 .fav-btn.on{ color:var(--accent); border-color:var(--accent); }
 .club-kpis{display:grid; grid-template-columns:repeat(auto-fill, minmax(140px, 1fr)); gap:12px}
@@ -197,7 +204,7 @@ input.control, select.control{width:100%}
 .year-pills{display:flex; gap:5px; flex-wrap:wrap}
 .yp-btn{
   font:inherit; font-size:12px; font-weight:600; cursor:pointer;
-  padding:5px 12px; min-height:36px; border-radius:99px;
+  padding:5px 12px; min-height:44px; border-radius:99px;
   background:var(--card-soft); border:1px solid var(--line-strong); color:var(--ink-2);
   transition:border-color .15s, background .15s, color .15s;
 }
@@ -351,6 +358,25 @@ footer a:hover{text-decoration:underline}
   .ranking-table th:nth-child(2),.ranking-table td:nth-child(2){min-width:100px}
   .ranking-table th:nth-child(3),.ranking-table td:nth-child(3){min-width:60px}
 
+  /* Sticky 2 premières colonnes (# + Nom) : la 2e se cale sur --col1w (posée en JS) */
+  .ranking-table{--col1w:52px}
+  .ranking-table th:nth-child(1),.ranking-table td:nth-child(1){
+    position:sticky; left:0; z-index:2;
+    background:var(--card-soft);
+  }
+  .ranking-table th:nth-child(2),.ranking-table td:nth-child(2){
+    position:sticky; left:var(--col1w); z-index:2;
+    background:var(--card);
+    box-shadow:2px 0 6px rgba(0,0,0,.10);
+  }
+  .ranking-table th:nth-child(1),.ranking-table th:nth-child(2){z-index:5; background:var(--card-soft)}
+  .ranking-table tbody tr:nth-child(even) td:nth-child(1),
+  .ranking-table tbody tr:nth-child(even) td:nth-child(2){
+    background:color-mix(in srgb, var(--card-soft) 85%, var(--card));
+  }
+  .ranking-table tbody tr.pilot-row:hover td:nth-child(1),
+  .ranking-table tbody tr.pilot-row:hover td:nth-child(2){background:var(--accent-soft) !important}
+
   /* Tableau scrollable horizontalement : liseré + chevron indiquant qu'on peut glisser */
   .table-card{position:relative}
   .table-card::after{
@@ -374,7 +400,7 @@ footer a:hover{text-decoration:underline}
 @media(max-width:400px){
   .cat-grid{grid-template-columns:1fr}
   .year-pills{gap:3px}
-  .yp-btn{padding:4px 8px; font-size:11px}
+  .yp-btn{padding:4px 8px; font-size:11px; min-height:44px}
 }
 
 /* Tab bar */
@@ -382,7 +408,7 @@ footer a:hover{text-decoration:underline}
 .tab-btn{
   flex:1; font:inherit; font-size:13px; font-weight:600; cursor:pointer;
   padding:9px 16px; border-radius:calc(var(--radius) - 4px); border:none;
-  background:transparent; color:var(--muted);
+  background:transparent; color:var(--muted); min-height:44px;
   transition:background .15s, color .15s;
 }
 .tab-btn:hover{background:var(--card-soft); color:var(--ink)}
@@ -429,7 +455,7 @@ footer a:hover{text-decoration:underline}
   <div class="card filters" id="searchCard">
     <div class="autocomplete-wrap">
       <label for="clubInp">Club</label>
-      <input id="clubInp" class="control" type="text" placeholder="Nom du club…" autocomplete="off" disabled aria-autocomplete="list" aria-controls="suggestions">
+      <input id="clubInp" class="control" type="search" inputmode="search" enterkeyhint="search" placeholder="Nom du club…" autocomplete="off" disabled aria-autocomplete="list" aria-controls="suggestions">
       <div class="suggestions" id="suggestions" role="listbox"></div>
     </div>
     <div class="status" id="status" role="status" aria-live="polite"></div>
@@ -1395,6 +1421,7 @@ footer a:hover{text-decoration:underline}
 
     // Indicateur de scroll horizontal du tableau
     resultsEl.querySelectorAll('.card.table-card').forEach(bindScrollIndicator);
+    syncStickyCols(resultsEl);
 
     // Événements sur les filtres
     resultsEl.querySelectorAll('.yp-btn').forEach(btn => {
@@ -1603,6 +1630,8 @@ footer a:hover{text-decoration:underline}
     else if (y < 30) document.body.classList.remove('scrolled');
   }, { passive: true });
   backBtn.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+  // Recale --col1w à la rotation / au redimensionnement.
+  window.addEventListener('resize', () => syncStickyCols(document), { passive: true });
 
   // --- Classement général : stats par club ---
   function buildAllClubsStats(year) {
@@ -1707,6 +1736,15 @@ footer a:hover{text-decoration:underline}
     update();
   }
 
+  // Sticky 2 premières colonnes : mesure la largeur réelle de la 1re (#)
+  // pour caler la 2e (Nom) via --col1w. Rejoué à chaque rendu + resize.
+  function syncStickyCols(root) {
+    (root || document).querySelectorAll('.ranking-table').forEach(table => {
+      const first = table.querySelector('td:first-child');
+      if (first) table.style.setProperty('--col1w', first.offsetWidth + 'px');
+    });
+  }
+
   function renderRanking() {
     const clubs  = buildAllClubsStats(rankingYear);
     const sorted = sortedClubs(clubs);
@@ -1736,7 +1774,7 @@ footer a:hover{text-decoration:underline}
         <label>Rechercher un club</label>
         <div style="display:flex;gap:6px;align-items:center">
           <div class="autocomplete-wrap" style="flex:1">
-            <input class="control" id="rankingSearchInp" type="text" placeholder="Nom du club…" autocomplete="off" value="${escape(rankingSearchName)}">
+            <input class="control" id="rankingSearchInp" type="search" inputmode="search" enterkeyhint="search" placeholder="Nom du club…" autocomplete="off" value="${escape(rankingSearchName)}">
             <div class="suggestions" id="rankingSuggestions" role="listbox"></div>
           </div>
           ${clearBtnHtml}
@@ -1799,6 +1837,7 @@ footer a:hover{text-decoration:underline}
 
     // Indicateur de scroll horizontal du tableau
     bindScrollIndicator(rankingSection.querySelector('.card.table-card'));
+    syncStickyCols(rankingSection);
 
     // Année
     rankingSection.querySelectorAll('[data-ry]').forEach(btn => {

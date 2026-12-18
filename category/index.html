@@ -128,10 +128,19 @@
   .control:focus{outline:none; border-color:var(--accent); box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%, transparent)}
   .control:disabled{background:var(--card-soft); color:var(--muted); cursor:not-allowed}
   select.control{width:100%}
+  /* Anti-zoom auto iOS : pas d'input sous 16px sur mobile */
+  @media(max-width:640px){
+    .control,select.control{font-size:16px}
+    .cat-selector-summary{font-size:16px; min-height:44px}
+    .pilot-search-input{font-size:16px}
+    .btn{min-height:44px}
+    .cat-selector-option{min-height:44px}
+  }
   .btn{
     font:inherit; font-weight:600; padding:11px 18px; border:none; border-radius:9px;
     background:var(--accent); color:var(--accent-ink); cursor:pointer;
     transition:background .15s, transform .05s;
+    min-height:44px; display:inline-flex; align-items:center; justify-content:center;
   }
   .btn:hover:not(:disabled){background:var(--accent-hi)}
   .btn:active:not(:disabled){transform:translateY(1px)}
@@ -1706,7 +1715,7 @@
         ${renderCategoryStats(rows)}
         <div class="pilot-search-wrap">
           <span class="pilot-search-icon" aria-hidden="true">🔍</span>
-          <input class="pilot-search-input" id="pilotSearchInput" type="search" placeholder="Rechercher un pilote…" autocomplete="off" title="Entrée : centrer sur le match, puis naviguer (Maj+Entrée : précédent)">
+          <input class="pilot-search-input" id="pilotSearchInput" type="search" inputmode="search" enterkeyhint="search" placeholder="Rechercher un pilote…" autocomplete="off" title="Entrée : centrer sur le match, puis naviguer (Maj+Entrée : précédent)">
           <span class="pilot-search-count" id="pilotSearchCount" hidden></span>
           <button class="pilot-search-nav" id="pilotSearchPrev" title="Centrer / match précédent (Maj+Entrée)" aria-label="Match précédent" hidden>‹</button>
           <button class="pilot-search-nav" id="pilotSearchNext" title="Centrer / match suivant (Entrée)" aria-label="Match suivant" hidden>›</button>

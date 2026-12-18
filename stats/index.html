@@ -189,10 +189,20 @@
   .control:focus{outline:none; border-color:var(--accent); box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%, transparent)}
   .control:disabled{background:var(--card-soft); color:var(--muted); cursor:not-allowed}
   select.control,input.control{width:100%}
+  /* Anti-zoom auto iOS : pas d'input sous 16px sur mobile */
+  @media (max-width:640px){
+    .control,select.control,input.control{font-size:16px}
+    .btn{min-height:44px}
+    .recent-chip{min-height:44px}
+    .btn-ghost{min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center}
+    .compare-part-btn{min-height:44px}
+    .suggestion-item,.ac-item{min-height:44px}
+  }
   .btn{
     font:inherit; font-weight:600; padding:11px 18px; border:none; border-radius:9px;
     background:var(--accent); color:var(--accent-ink); cursor:pointer;
     transition:background .15s, transform .05s;
+    min-height:44px; display:inline-flex; align-items:center; justify-content:center;
   }
   .btn:hover:not(:disabled){background:var(--accent-hi)}
   .btn:active:not(:disabled){transform:translateY(1px)}
@@ -611,6 +621,7 @@
     font-size:13px; line-height:1; color:var(--ink-2);
     padding:4px 10px; border-radius:99px; cursor:pointer;
     background:var(--card-soft); border:1px solid var(--line);
+    min-width:44px; min-height:44px; display:inline-flex; align-items:center; justify-content:center;
   }
   .fav-btn:hover{ border-color:var(--accent); color:var(--accent); }
   .fav-btn.on{ color:var(--accent); border-color:var(--accent); }
@@ -885,7 +896,7 @@
     .tabs-more{ width:22px; height:22px; font-size:14px }
     .tab-btn{
       padding:10px 12px; font-size:12.5px;
-      scroll-snap-align:start;
+      scroll-snap-align:start; min-height:44px;
     }
   }
   /* Comparaison de pilotes */
@@ -1183,7 +1194,7 @@
       <div class="field col-name">
         <label for="nameInp">Nom du pilote</label>
         <div class="autocomplete-wrap">
-          <input id="nameInp" class="control" style="width:100%" type="text" placeholder="Dupont ou Jean Dupont" autocomplete="off" aria-describedby="nameHint" disabled>
+          <input id="nameInp" class="control" style="width:100%" type="search" inputmode="search" enterkeyhint="search" placeholder="Dupont ou Jean Dupont" autocomplete="off" aria-describedby="nameHint" disabled>
           <div class="autocomplete-dropdown" id="nameInpDropdown"></div>
         </div>
         <span class="hint" id="nameHint">Insensible à la casse et aux accents.</span>
@@ -1225,7 +1236,7 @@
       <div class="field">
         <label for="compareInp">2ᵉ pilote à comparer</label>
         <div class="autocomplete-wrap">
-          <input id="compareInp" class="control" style="width:100%" type="text" placeholder="Dupont ou Jean Dupont" autocomplete="off">
+          <input id="compareInp" class="control" style="width:100%" type="search" inputmode="search" enterkeyhint="search" placeholder="Dupont ou Jean Dupont" autocomplete="off">
           <div class="autocomplete-dropdown" id="compareInpDropdown"></div>
         </div>
       </div>

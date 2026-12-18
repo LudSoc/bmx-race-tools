@@ -105,6 +105,7 @@
     font:inherit;font-weight:600;font-size:13px;
     text-decoration:none;border:none;cursor:pointer;
     transition:background .15s;
+    min-height:44px;display:inline-flex;align-items:center;justify-content:center;
   }
   .project-btn:hover{background:var(--accent-hi)}
 
@@ -214,7 +215,7 @@
   .suivi-row{display:flex;align-items:center;gap:8px;padding:5px 0;font-size:13.5px}
   .suivi-row a{color:var(--ink);text-decoration:none;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .suivi-row a:hover{color:var(--accent)}
-  .unfav-btn{background:none;border:none;cursor:pointer;color:var(--muted);font-size:13px;padding:2px 6px;border-radius:6px}
+  .unfav-btn{background:none;border:none;cursor:pointer;color:var(--muted);font-size:13px;padding:2px 6px;border-radius:6px;min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center}
   .unfav-btn:hover{color:var(--accent);background:var(--card-soft)}
   .suivis-body{display:block}
 
@@ -235,6 +236,10 @@
     .project-icon{flex-shrink:0}
     .project-info{min-width:0;flex-basis:calc(100% - 60px)}
     .project-btn{width:100%;text-align:center;margin-top:4px}
+    /* Anti-zoom auto iOS : pas d'input sous 16px sur mobile */
+    #hubSearch{font-size:16px}
+    .search-results a{padding:14px 16px;min-height:44px;display:flex;align-items:center}
+    .suivi-row a{min-height:44px;display:inline-flex;align-items:center}
     .status-bar{flex-wrap:wrap;gap:4px}
     .status-bar span[style]{margin-left:0 !important;flex-basis:100%}
     .suivis .side-head{cursor:pointer}
@@ -728,7 +733,7 @@ BMX-Race Dashboard
   document.getElementById('main').innerHTML = `
     <div class="main-layout">
       <div class="search-wrap">
-        <input id="hubSearch" type="text" placeholder="Pilote, club, ou « Dupont vs Martin »…" autocomplete="off" aria-label="Recherche universelle">
+        <input id="hubSearch" type="search" inputmode="search" enterkeyhint="search" placeholder="Pilote, club, ou « Dupont vs Martin »…" autocomplete="off" aria-label="Recherche universelle">
         <div class="search-results" id="hubSearchResults" role="listbox" hidden></div>
       </div>
       <div id="suivis"></div>
