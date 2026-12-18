@@ -13,6 +13,12 @@ on:
 permissions:
   contents: write
 
+# Un seul sync à la fois (cron + déclenchement manuel) : évite deux commits/push
+# concurrents sur main.
+concurrency:
+  group: sync-index-metas
+  cancel-in-progress: false
+
 jobs:
   sync:
     runs-on: ubuntu-latest
@@ -20,53 +26,46 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Télécharger les metas depuis bmx-race-stats (main)
+        # `fetch_json URL DEST` : 3 tentatives ; si les 3 échouent, ou si le
+        # contenu n'est pas du JSON valide (page d'erreur HTML, fichier tronqué),
+        # le job ÉCHOUE au lieu de laisser silencieusement une meta périmée.
+        # Téléchargement vers un fichier temporaire : la destination n'est
+        # remplacée qu'une fois le JSON validé.
         run: |
-          FILES="pilots-index uci-index uec-index uci-worldcup-index field-strength-fr field-strength-uec"
-          for b in $FILES; do
+          set -euo pipefail
+          RAW="https://raw.githubusercontent.com/LudSoc/bmx-race-stats/main"
+          fetch_json() {
+            local url="$1" dest="$2" tmp
+            tmp="$(mktemp)"
             for attempt in 1 2 3; do
-              if curl -fsSL --retry 2 \
-                "https://raw.githubusercontent.com/LudSoc/bmx-race-stats/main/${b}.meta.json" \
-                -o "stats/${b}.meta.json"; then
-                break
+              if curl -fsSL --retry 2 "$url" -o "$tmp" && node -e "JSON.parse(require('fs').readFileSync(process.argv[1],'utf8'))" "$tmp"; then
+                mv "$tmp" "$dest"
+                echo "OK  $dest"
+                return 0
               fi
               sleep 5
             done
+            echo "::error::Échec du téléchargement (ou JSON invalide) après 3 tentatives : $url"
+            return 1
+          }
+          FILES="pilots-index uci-index uec-index uci-worldcup-index lona-index field-strength-fr field-strength-uec"
+          for b in $FILES; do
+            fetch_json "$RAW/${b}.meta.json" "stats/${b}.meta.json"
           done
           # Classement perf (indice hebdo) → outil ranking/ : même dépôt source,
           # même cadence (lundi). Fichier ~770 Ko, notable via git.
-          for attempt in 1 2 3; do
-            if curl -fsSL --retry 2 \
-              "https://raw.githubusercontent.com/LudSoc/bmx-race-stats/main/perf-rankings.json" \
-              -o "ranking/perf-rankings.json"; then
-              break
-            fi
-            sleep 5
-          done
+          fetch_json "$RAW/perf-rankings.json" "ranking/perf-rankings.json"
           # Mini-index de recherche du hub (tous les pilotes + clubs) : liste de
           # TOUS les noms republiés → doit suivre le cron, sinon il conserve les
           # pilotes retirés des index (exclusions RGPD). Pas de .meta.json : le
           # panneau « Données » du hub ne liste que les 4 index de compétition.
-          for attempt in 1 2 3; do
-            if curl -fsSL --retry 2 \
-              "https://raw.githubusercontent.com/LudSoc/bmx-race-stats/main/hub-search.json" \
-              -o "stats/hub-search.json"; then
-              break
-            fi
-            sleep 5
-          done
+          fetch_json "$RAW/hub-search.json" "stats/hub-search.json"
           # LRP (Liste des Riders Potentiels, catégories canoniques) : réduite et
           # filtrée par la liste d'exclusion côté bmx-race-stats (reduce-lrp.cjs),
           # copiée ici au lieu d'un transfert manuel. Publiée par le site dans
           # stats/ — consommée par stats/index.html (loadLrpLevels). Changements
           # rares (réimport FFC ou exclusion) → commit seulement si différent.
-          for attempt in 1 2 3; do
-            if curl -fsSL --retry 2 \
-              "https://raw.githubusercontent.com/LudSoc/bmx-race-stats/main/pilots-lrp-2026.json" \
-              -o "stats/pilots-lrp-2026.json"; then
-              break
-            fi
-            sleep 5
-          done
+          fetch_json "$RAW/pilots-lrp-2026.json" "stats/pilots-lrp-2026.json"
 
       - name: Vérifier les changements
         run: |
